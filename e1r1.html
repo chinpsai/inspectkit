@@ -1,0 +1,140 @@
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+.e1h{padding:12px 16px 4px;font-weight:700;color:var(--dk);font-size:14px;text-transform:uppercase;letter-spacing:.4px}
+.rw2{display:flex;border-bottom:1px solid var(--ln)}.rw2 .row{border:0;flex:1}.dx{border:0;background:none;color:#c62828;font-size:20px;padding:0 16px}
+.e1c{margin:10px 14px;border:1px solid var(--ln);border-radius:12px;padding:12px 14px}
+details.e1s{margin:10px 14px;border:1px solid var(--ln);border-radius:12px;overflow:hidden}
+details.e1s>summary{list-style:none;padding:14px;font-weight:700;background:#fff4e6;display:flex;justify-content:space-between;cursor:pointer}
+details.e1s>summary::-webkit-details-marker{display:none}
+.it{padding:12px 14px;border-top:1px solid var(--ln)}.il{font-size:15px;margin-bottom:8px}.il b{color:var(--dk);margin-right:6px}
+.seg{display:flex;gap:8px}.seg button{flex:1;padding:10px 0;border:1.5px solid #ccc;border-radius:10px;background:#fff;color:#555;font-weight:700;font-size:16px;font-family:inherit}
+.seg button.ok.on{background:#2e7d32;border-color:#2e7d32;color:#fff}.seg button.x.on{background:#c62828;border-color:#c62828;color:#fff}.seg button.na.on{background:#757575;border-color:#757575;color:#fff}
+.pc{display:flex;gap:10px;margin-top:10px;background:#fafafa;border:1px solid #e3e3e3;border-radius:10px;padding:8px}.pc img{width:84px;height:84px;object-fit:cover;border-radius:8px;flex:none}.pc>div{flex:1;min-width:0}
+.pc textarea{width:100%;border:1px solid #ccc;border-radius:8px;padding:8px;font-size:14px;font-family:inherit;resize:vertical}.pb{display:flex;gap:14px;margin-top:4px}.pb button{border:0;background:none;color:var(--dk);font-weight:600;font-size:13px;font-family:inherit;padding:4px 0}.pb button.r{color:#c62828}
+.addp{display:inline-block;margin-top:10px;padding:9px 14px;border:1.5px dashed var(--dk);border-radius:10px;color:var(--dk);font-weight:700;font-size:14px}
+.sgi{height:56px;background:#fff;border:1px solid #ddd;border-radius:8px;display:block;margin:6px 0}
+.pl{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--ln);background:#fff;padding:12px 4px;font-size:15px;font-family:inherit;color:var(--tx)}
+</style>
+<script>
+const SECS=[['1','SITE CONDITIONS'],['2','ENVIRONMENT CONDITIONS'],['3','SWITCHROOM REQUIREMENTS'],['4','SWITCHBOARD REQUIREMENTS'],['5','OPERATIONAL REQUIREMENTS'],['6','OTHER FEATURES']];
+const ITEMS=[['1.1','Soil Subsidence'],['1.2','Drainage'],['1.3','Access'],
+['2.1','Switchroom locking facilities'],['2.2','Switchroom roof'],['2.3','Switchroom basement'],['2.4','Lighting'],['2.5','Ventilation'],['2.6','Not use as storage'],
+['3.1','Rubber mat'],['3.2.1','Single-line diagram'],['3.2.2',"LEW's contact numbers"],['3.3','Instruction for treatment of electric shock'],['3.4','Installation license'],['3.5','Log Book (for HT Installation)'],['3.6','Danger signs and operating voltage of switchboard displayed'],['3.7','Fire extinguisher'],
+['4.1.1','Earth bar'],['4.1.2','Earth value'],['4.1.3','Test date'],['4.2.1','Earth electrode inspection chamber'],['4.2.2','Warning notice'],['4.3','Equipotential bonding'],['4.4','Earthing of metallic trunkings and conduits'],['4.5','Protection against direct contact'],['4.6.1','Incoming & outgoing indicator lights, voltmeter & ammeter'],['4.6.2','Neutral links'],['4.6.3','Busbar and circuit breakers sizes'],['4.6.4','Relay settings'],['4.6.5','Under-voltage tripping device'],['4.6.6','DC supply and battery source (for HT Installation)'],['4.6.7','Supports for wiring & cables'],['4.6.8','Labelling of circuits'],['4.7.1','Temperature rise'],['4.7.2','Ionisation & corona discharge (for HT Installation)'],['4.7.3','Corrosion'],
+['5.1','Incoming load'],['5.2','Load balancing'],['5.3','Overloading'],['5.4','Relay settings'],['5.5','Circuit connections at sub-distribution boards'],['5.6.1','Suitability of MCBs & RCDs'],['5.6.2','Tripping currents of RCDs'],
+['6.1','Outdoor fittings'],['6.2','30mA RCCBs in high risk areas'],['6.3','Standby Genset / ATS'],['6.4','Additional photo & remarks'],['6.5','Approved Load']];
+const secOf=c=>c.split('.')[0],secName=n=>(SECS.find(s=>s[0]==n)||[])[1];
+const IDB={db:null,mem:{},open(){return this.db?Promise.resolve(this.db):new Promise(r=>{try{const q=indexedDB.open('inspectkit',1);q.onupgradeneeded=()=>q.result.createObjectStore('d',{keyPath:'id'});q.onsuccess=()=>{this.db=q.result;r(this.db)};q.onerror=()=>r(null)}catch(e){r(null)}})},
+ async run(m,f){const db=await this.open();if(!db)return null;return new Promise(r=>{try{const t=db.transaction('d',m),q=f(t.objectStore('d'));t.oncomplete=()=>r(q&&q.result);t.onerror=()=>r(null)}catch(e){r(null)}})},
+ async put(o){const k=await this.run('readwrite',s=>s.put(o));if(k==null)this.mem[o.id]=o},
+ async all(){const a=await this.run('readonly',s=>s.getAll());return (a||Object.values(this.mem)).sort((x,y)=>y.updated-x.updated)},
+ async del(id){delete this.mem[id];await this.run('readwrite',s=>s.delete(id))}};
+let LEW={};try{LEW=JSON.parse(localStorage.getItem('ik_lew')||'{}')}catch(e){}
+const saveLew=()=>{try{localStorage.setItem('ik_lew',JSON.stringify(LEW))}catch(e){}};
+const E1={v:'home',R:null,drafts:[],tm:null,pt:null,
+ async open(){this.v='home';this.drafts=await IDB.all();render()},
+ newR(){return {id:'r'+Date.now(),bld:'',name:'',address:'',licNo:'',date:today(),items:{},repName:'',repDes:'',repSig:'',lewName:LEW.name||'',lewLic:LEW.lic||'',lewSig:LEW.sig||'',created:Date.now(),updated:Date.now()}},
+ count(R){return ITEMS.filter(i=>(R.items[i[0]]||{}).s).length},
+ photos(R){let n=0;for(const k in R.items)n+=(R.items[k].ph||[]).length;return n},
+ save(now){clearTimeout(this.tm);const go=()=>{if(this.R){this.R.updated=Date.now();return IDB.put(this.R)}};if(now)return go();this.tm=setTimeout(go,900)},
+ view(){return this.v=='form'?this.form():this.home()},
+ home(){const rep=(D.reports||[]);
+  return head('Inspection E1R1',1)+`<div class="pad"><button class="btn" data-e1="new">+ New inspection</button></div><div class="e1h">Drafts on this phone</div>`+
+  (this.drafts.length?this.drafts.map(r=>`<div class="rw2"><button class="row" data-e1="open" data-id="${esc(r.id)}"><span><b>${esc(r.name||'(No installation yet)')}</b><small>${fd(r.date)} · ${this.count(r)}/${ITEMS.length} marked · ${this.photos(r)} photos</small></span><span class="chev">›</span></button><button class="dx" data-e1="deld" data-id="${esc(r.id)}">✕</button></div>`).join(''):'<div class="empty" style="padding:18px">No drafts.</div>')+
+  `<div class="e1h">Submitted reports</div>`+(rep.length?rep.map(r=>`<a class="row" style="text-decoration:none" target="_blank" href="${esc(r.url)}"><span><b>${esc(r.name)}</b><small>${fd(r.date)} · ${esc(r.by)}</small></span><span class="chev">›</span></a>`).join(''):'<div class="empty" style="padding:18px">No submitted reports yet.</div>')},
+ itemHtml(c,l){const it=this.R.items[c]||{},s=it.s||'',ph=it.ph||[];
+  return `<div class="it" id="it-${c}"><div class="il"><b>${c}</b>${esc(l)}</div><div class="seg">${[['ok','✓'],['x','✗'],['na','NA']].map(x=>`<button class="${x[0]} ${s==x[0]?'on':''}" data-e1="st" data-c="${c}" data-s="${x[0]}">${x[1]}</button>`).join('')}</div>`+
+  ph.map((p,i)=>`<div class="pc"><img src="${p.img}" alt=""><div><textarea rows="2" placeholder="Remark" data-e1i="cap" data-c="${c}" data-i="${i}">${esc(p.cap)}</textarea><div class="pb"><button data-e1="pre" data-c="${c}" data-i="${i}">Presets</button><button class="r" data-e1="rm" data-c="${c}" data-i="${i}">Remove</button></div></div></div>`).join('')+
+  `<label class="addp">+ Photo<input type="file" accept="image/*" multiple hidden data-e1i="file" data-c="${c}"></label></div>`},
+ secCount(n){const a=ITEMS.filter(i=>secOf(i[0])==n);return a.filter(i=>(this.R.items[i[0]]||{}).s).length+'/'+a.length},
+ form(){const R=this.R,B=D.data.bld;
+  const bo=`<select id="e1bld"><option value="">Choose from Buildings…</option>${B.map(b=>`<option value="${esc(b.id)}" ${R.bld==b.id?'selected':''}>${esc(b.v[0])}${b.v[1]?' · '+esc(b.v[1]):''}</option>`).join('')}</select>`;
+  const inp=(l,f,t)=>`<label>${l}</label><input data-f="${f}" id="f_${f}" type="${t||'text'}" value="${esc(R[f])}">`;
+  return `<div class="hd s"><button class="bk" data-e1="back">‹</button><h1>EI(R1) Report</h1></div>
+  <div class="e1c"><b>Particulars of installation</b><div style="height:8px"></div>${B.length?bo:''}${inp('Name of installation','name')}${inp('Address of installation','address')}${inp('Installation licence no.','licNo')}${inp('Date of inspection','date','date')}<div id="e1prog" style="color:var(--mu);font-size:13px">${this.count(R)}/${ITEMS.length} items marked · ${this.photos(R)} photos</div></div>`+
+  SECS.map(s=>`<details class="e1s"><summary><span>${s[0]}  ${s[1]}</span><span id="sc${s[0]}" style="color:var(--dk)">${this.secCount(s[0])}</span></summary>${ITEMS.filter(i=>secOf(i[0])==s[0]).map(i=>this.itemHtml(i[0],i[1])).join('')}</details>`).join('')+
+  `<div class="e1c"><b>7  Declaration by LEW</b><div style="height:8px"></div>${inp('Name of LEW','lewName')}${inp('LEW licence no.','lewLic')}<label>LEW signature</label>${R.lewSig?`<img class="sgi" src="${R.lewSig}">`:''}<button class="btn g" data-e1="sig" data-w="lew">${R.lewSig?'Change':'Draw'} signature</button>
+  <div style="height:14px"></div><b>Witnessed by representative of the license</b><div style="height:8px"></div>${inp('Name of representative','repName')}${inp('Designation','repDes')}<label>Representative signature</label>${R.repSig?`<img class="sgi" src="${R.repSig}">`:''}<button class="btn g" data-e1="sig" data-w="rep">${R.repSig?'Change':'Draw'} signature</button></div>
+  <div class="pad"><button class="btn g" data-e1="draft">Save draft</button><button class="btn" data-e1="submit">Create PDF &amp; submit</button></div>`},
+ async back(){await this.save(true);this.drafts=await IDB.all();this.v='home';this.R=null;render();window.scrollTo(0,0)},
+ refreshItem(c){const l=(ITEMS.find(i=>i[0]==c)||[])[1],el=$('it-'+c);if(el)el.outerHTML=this.itemHtml(c,l);const s=$('sc'+secOf(c));if(s)s.textContent=this.secCount(secOf(c));const p=$('e1prog');if(p)p.textContent=`${this.count(this.R)}/${ITEMS.length} items marked · ${this.photos(this.R)} photos`},
+ pickB(id){const b=D.data.bld.find(x=>x.id==id);this.R.bld=id;if(b){this.R.name=b.v[2]||b.v[0];this.R.address=b.v[1];this.R.licNo=b.v[3]}['name','address','licNo'].forEach(f=>{$('f_'+f).value=this.R[f]});this.save()},
+ field(t){const f=t.dataset.f;this.R[f]=t.value;if(f=='lewName'){LEW.name=t.value;saveLew()}if(f=='lewLic'){LEW.lic=t.value;saveLew()}this.save()},
+ cap(t){const it=this.R.items[t.dataset.c];if(it&&it.ph[t.dataset.i])it.ph[t.dataset.i].cap=t.value;this.save()},
+ img(file){return new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res({img:c.toDataURL('image/jpeg',.68),w:c.width,h:c.height,cap:''})};im.onerror=()=>res(null);im.src=fr.result};fr.onerror=()=>res(null);fr.readAsDataURL(file)})},
+ async addPhotos(t){const c=t.dataset.c,fs=[...t.files];if(!fs.length)return;toast('Adding photo…');const R=this.R,it=R.items[c]=R.items[c]||{s:'',ph:[]};it.ph=it.ph||[];
+  for(const f of fs){const p=await this.img(f);if(p)it.ph.push(p)}this.refreshItem(c);this.save(true)},
+ sig(who){const sp=new SigPad();$('shc').innerHTML=`<h3>Sign here</h3><canvas id="sgc" width="640" height="280" style="width:100%;height:auto;border:1.5px dashed #aaa;border-radius:12px;touch-action:none;background:#fff"></canvas><div style="display:flex;gap:8px;margin-top:10px"><button class="btn g" data-e1="sgclr">Clear</button><button class="btn" data-e1="sgok">Use signature</button></div><button class="btn g" data-e1="close">Cancel</button>`;$('sh').style.display='flex';sp.attach($('sgc'));this.sp=sp;this.sw=who},
+ preSheet(c,i){this.pt={c:c,i:i};const cats=Object.keys(PRESETS);$('shc').innerHTML=`<h3>Presets</h3><select id="pcat"><option value="">Choose category…</option>${cats.map(k=>`<option>${esc(k)}</option>`).join('')}</select><div id="plist"></div><button class="btn g" data-e1="close">Close</button>`;$('sh').style.display='flex'},
+ async click(b){const a=b.dataset.e1,c=b.dataset.c,i=b.dataset.i;
+  if(a=='new'){this.R=this.newR();this.v='form';render();window.scrollTo(0,0);this.save(true)}
+  else if(a=='open'){this.R=this.drafts.find(r=>r.id==b.dataset.id);this.v='form';render();window.scrollTo(0,0)}
+  else if(a=='deld'){if(confirm('Delete this draft?')){await IDB.del(b.dataset.id);this.drafts=await IDB.all();render()}}
+  else if(a=='back')this.back();
+  else if(a=='draft'){await this.save(true);toast('Draft saved on this phone')}
+  else if(a=='st'){const R=this.R,it=R.items[c]=R.items[c]||{s:'',ph:[]};it.s=it.s==b.dataset.s?'':b.dataset.s;this.refreshItem(c);this.save()}
+  else if(a=='rm'){if(confirm('Remove this photo?')){this.R.items[c].ph.splice(i,1);this.refreshItem(c);this.save(true)}}
+  else if(a=='pre')this.preSheet(c,i);
+  else if(a=='pick'){const t=PRESETS[$('pcat').value][b.dataset.k],p=this.R.items[this.pt.c].ph[this.pt.i];p.cap=(p.cap?p.cap+' ':'')+t;closeSheet();this.refreshItem(this.pt.c);this.save(true)}
+  else if(a=='close')closeSheet();
+  else if(a=='sig')this.sig(b.dataset.w);
+  else if(a=='sgclr')this.sp.clear();
+  else if(a=='sgok'){if(this.sp.empty)return toast('Please sign first');const d=$('sgc').toDataURL('image/png');if(this.sw=='lew'){this.R.lewSig=d;LEW.sig=d;saveLew()}else this.R.repSig=d;closeSheet();this.v='form';const y=window.scrollY;render();window.scrollTo(0,y);this.save(true)}
+  else if(a=='submit')this.submit();
+ },
+ async submit(){const R=this.R;if(!R.name.trim())return toast('Enter the name of installation');
+  const n=this.count(R);if(n<ITEMS.length&&!confirm((ITEMS.length-n)+' items are not marked. Submit anyway?'))return;
+  $('shc').innerHTML='<h3>Creating report…</h3><p id="e1m">Building the PDF with photos. Please keep this screen open.</p>';$('sh').style.display='flex';
+  try{await new Promise(r=>setTimeout(r,60));const doc=buildPdf(R),fname=('EI-R1_'+R.name+'_'+R.date).replace(/[^A-Za-z0-9_\-]+/g,'_')+'.pdf';
+   const b64=doc.output('datauristring').split(',')[1],blobUrl=URL.createObjectURL(doc.output('blob'));
+   $('e1m').textContent='Uploading ('+Math.round(b64.length*.75/1024)+' KB)…';
+   const r=await req('rep',{fname:fname,b64:b64,meta:{date:R.date,name:R.name,address:R.address,licNo:R.licNo}});
+   if(!r||r.error){$('shc').innerHTML=`<h3>Not uploaded</h3><p>${esc(r&&r.error||'Upload failed')}. Your draft is still saved on this phone. You can download the PDF and try the upload again later.</p><a class="btn" style="display:block;text-align:center;text-decoration:none" href="${blobUrl}" download="${fname}">Download PDF</a><button class="btn g" data-e1="close">Close</button>`;return}
+   await IDB.del(R.id);this.R=null;this.v='home';this.drafts=await IDB.all();
+   $('shc').innerHTML=`<h3>Report submitted</h3><p>Saved to Google Drive.</p><a class="btn" style="display:block;text-align:center;text-decoration:none" target="_blank" href="${esc(r.url)}">Open PDF</a><a class="btn g" style="display:block;text-align:center;text-decoration:none" href="${blobUrl}" download="${fname}">Download a copy</a><button class="btn g" data-e1="close">Close</button>`;render();
+  }catch(e){$('shc').innerHTML=`<h3>Could not create PDF</h3><p>${esc(e.message||e)}</p><button class="btn g" data-e1="close">Close</button>`}}};
+function SigPad(){this.empty=true}
+SigPad.prototype={attach(cv){const x=cv.getContext('2d');this.cv=cv;this.x=x;x.lineWidth=4;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#111';let on=false;
+ const pt=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+ cv.onpointerdown=e=>{on=true;cv.setPointerCapture(e.pointerId);const p=pt(e);x.beginPath();x.moveTo(p[0],p[1]);this.empty=false;e.preventDefault()};
+ cv.onpointermove=e=>{if(!on)return;const p=pt(e);x.lineTo(p[0],p[1]);x.stroke();e.preventDefault()};
+ cv.onpointerup=cv.onpointercancel=()=>{on=false}},clear(){this.x.clearRect(0,0,this.cv.width,this.cv.height);this.empty=true}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-e1]');if(b)E1.click(b)});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.f&&E1.R)E1.field(t);else if(t.dataset&&t.dataset.e1i=='cap')E1.cap(t)});
+document.addEventListener('change',e=>{const t=e.target;if(t.id=='e1bld')E1.pickB(t.value);else if(t.dataset&&t.dataset.e1i=='file'){E1.addPhotos(t)}else if(t.id=='pcat'){const k=t.value;$('plist').innerHTML=k?PRESETS[k].map((p,i)=>`<button class="pl" data-e1="pick" data-k="${i}">${esc(p)}</button>`).join(''):''}});
+function buildPdf(R){
+ const {jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'a4'}),L=14,RG=196;let y=16;
+ const T=(s,x,yy,o)=>d.text(s,x,yy,o),B=()=>d.setFont('times','bold'),N=()=>d.setFont('times','normal');
+ const chk=h=>{if(y+h>284){d.addPage();y=16}};
+ const ul=(s,x,yy)=>d.line(x,yy+1,x+d.getTextWidth(s),yy+1);
+ B();d.setFontSize(10);T('EI(R1) REPORT',RG,y,{align:'right'});y+=8;
+ d.setFontSize(11);let s='REPORT BY LICENSED ELECTRICAL WORKER (LEW) FOR';T(s,L,y);ul(s,L,y);y+=5;s='CONDOMINIUMS AND MULTI-TENANTED BUILDINGS';T(s,L,y);ul(s,L,y);y+=6;
+ N();d.setFontSize(8.5);let bx=d.splitTextToSize("This form has 7 sections and shall be filled up during site inspection in the presence of the consumer's representative. It may take at least 40 minutes to fill up the form, depending on the scale of the consumer's electrical installation. You will require your license number and the particulars of the electrical installation license to complete this report.",176);
+ d.rect(L,y,182,bx.length*3.5+3);T(bx,L+3,y+4.5);y+=bx.length*3.5+8;
+ B();d.setFontSize(9);T('Note:',L,y);ul('Note:',L,y);y+=4;N();bx=d.splitTextToSize("The original copy of this report shall be submitted to the Energy Market Authority of Singapore, in accordance with the conditions of the installation license issued to the premises.",182);T(bx,L,y);y+=bx.length*3.8+2;
+ B();bx=d.splitTextToSize("All boxes must be filled. Tick ( V ), ( X ) or ( NA ) as appropriate to denote acceptable, unacceptable and not applicable conditions respectively. The \"Remarks\" column is provided for additional details including rectification action for unacceptable conditions. Where applicable, the LEW may supplement this Report with additional information.",182);T(bx,L,y);y+=bx.length*3.8+4;
+ d.setFontSize(10.5);s='PARTICULARS OF INSTALLATION';T(s,L,y);ul(s,L,y);y+=7;
+ const fld=(l,v,x,w)=>{N();d.setFontSize(10);T(l,x,y);d.setFont('helvetica','normal');d.setFontSize(10);const lx=x+d.getTextWidth(l)+2;T(String(v||''),lx,y,{maxWidth:w-(lx-x)});d.line(lx,y+1.2,x+w,y+1.2)};
+ fld('Name of Installation:',R.name,L,182);y+=6;fld('Address of Installation:',R.address,L,182);y+=6;fld('Installation License No:',R.licNo,L,85);fld('Date of Inspection:',fd(R.date),L+95,87);y+=10;
+ B();d.setFontSize(10);T('Remarks',172,y,{});ul('Remarks',172,y);y+=2;
+ for(const [sn,st] of SECS){chk(16);B();d.setFontSize(10.5);y+=5;T(sn,L,y);T(st,L+12,y);y+=5.5;
+  for(const [c,l] of ITEMS.filter(i=>secOf(i[0])==sn)){chk(7);N();d.setFontSize(10);T(c,L+2,y);T(l,L+16,y,{maxWidth:128});
+   const it=R.items[c]||{};d.setDrawColor(0);d.setLineWidth(.35);d.rect(150,y-3.9,16,5.2);d.setFont('helvetica','bold');d.setFontSize(8);T(it.s=='ok'?'V':it.s=='x'?'X':it.s=='na'?'NA':'',158,y,{align:'center'});
+   d.setLineWidth(.2);d.setDrawColor(120);d.line(170,y+1.3,RG,y+1.3);d.setDrawColor(0);if((it.ph||[]).length){d.setFont('helvetica','normal');d.setFontSize(7.5);T('See Attached',RG-1,y,{align:'right'})}
+   y+=5.4}}
+ chk(75);y+=5;B();d.setFontSize(10.5);T('7',L,y);T('DECLARATION BY LEW',L+12,y);y+=6;d.setFontSize(10);
+ bx=d.splitTextToSize('I have carried out inspection on '+(fd(R.date)||'__________')+' (date of inspection), witnessed by the representative of the license and hereby I declare that the electrical installation is fit and safe for operation.',170);T(bx,L+12,y);y+=bx.length*4.6+8;
+ N();const sg=(lbl,v,x,w,im)=>{T(lbl,x,y);d.setFont('helvetica','normal');const lx=x+d.getTextWidth(lbl)+2;T(String(v||''),lx,y,{maxWidth:w-(lx-x)});d.line(lx,y+1.2,x+w,y+1.2)};
+ sg('Name of LEW:',R.lewName,L,100);sg('License No:',R.lewLic,L+108,74);y+=12;N();T('Signature:',L,y);if(R.lewSig)try{d.addImage(R.lewSig,'PNG',L+22,y-12,36,16)}catch(e){}d.line(L+22,y+3,L+90,y+3);y+=14;
+ B();d.setFontSize(10);T('THE INSPECTION WAS WITNESSED BY REPRESENTATIVE OF THE LICENSE',L,y);y+=8;N();
+ sg('Name of Representative:',R.repName,L,150);y+=8;sg('Designation:',R.repDes,L,150);y+=12;N();T('Signature:',L,y);if(R.repSig)try{d.addImage(R.repSig,'PNG',L+22,y-12,36,16)}catch(e){}d.line(L+22,y+3,L+90,y+3);
+ // photo pages
+ const P=[];for(const [c,l] of ITEMS){for(const p of ((R.items[c]||{}).ph||[]))P.push({t:secOf(c)+'. '+secName(secOf(c))+' - '+c+' '+l,p:p})}
+ for(let k=0;k<P.length;k++){if(k%4==0){d.addPage();y=18;d.setFont('helvetica','bold');d.setFontSize(13);T('Site Photos:',L,y)}
+  const q=k%4,x=L+(q%2)*94,yy=30+Math.floor(q/2)*128,w=88,h=84,{t,p}=P[k];
+  d.setFont('helvetica','bold');d.setFontSize(7.5);d.setTextColor(0);T(d.splitTextToSize(t,w).slice(0,2),x,yy);
+  d.setFillColor(245,245,245);d.setDrawColor(80);d.setLineWidth(.3);d.rect(x,yy+4,w,h,'FD');
+  const sc=Math.min((w-4)/p.w,(h-4)/p.h),iw=p.w*sc,ih=p.h*sc;try{d.addImage(p.img,'JPEG',x+(w-iw)/2,yy+4+(h-ih)/2,iw,ih)}catch(e){}
+  d.setFontSize(7.5);d.setFont('helvetica','bold');T('Remark :',x,yy+h+9);d.setFont('helvetica','normal');d.setTextColor(30,95,200);T(d.splitTextToSize(p.cap||'',66).slice(0,6),x+15,yy+h+9);d.setTextColor(0)}
+ return d}
+</script>

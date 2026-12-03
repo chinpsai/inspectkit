@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"><head><base target="_top"><meta charset="utf-8">
+<style>
+:root{--or:#ff9933;--dk:#f57c00;--tx:#2b2b2b;--mu:#7a7a7a;--ln:#dcdcdc;--g:#e4e4e6;--red:#ff3b30}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#fff;color:var(--tx);font:16px/1.35 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
+.app{max-width:560px;margin:auto;min-height:100vh;padding-bottom:84px;position:relative}
+.hd{background:var(--or);color:#fff;text-align:center;padding:20px 16px 66px;position:relative}.hd.s{padding-bottom:16px}
+.hd h1{margin:0;font-size:24px;font-weight:700;min-height:30px}
+.bk{position:absolute;left:6px;top:12px;border:0;background:none;color:#fff;font-size:34px;line-height:1;padding:4px 12px}
+.grid{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:0 14px;margin-top:-44px}
+.tile{background:#fff;border:2px solid #d9d9d9;border-radius:14px;height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--tx);font-weight:700;font-size:16px;font-family:inherit;padding:8px;text-align:center}
+.tile svg{width:62px;height:62px;color:var(--dk)}
+.nav{position:fixed;bottom:0;left:0;right:0;max-width:560px;margin:auto;background:#fafafa;border-top:1px solid var(--ln);display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
+.nav button{flex:1;border:0;background:none;color:#9a9a9a;font-weight:500;font-size:13px;font-family:inherit;padding:8px 0 10px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.nav button.on{color:var(--dk)}.nav svg{width:30px;height:30px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--ln);background:#fff;padding:14px 16px;font:inherit;color:var(--tx)}
+.row small{display:block;color:var(--mu);font-size:13px}.chev{color:var(--dk);font-size:22px}
+.badge{flex:none;font-weight:700;font-size:11px;font-family:inherit;padding:4px 8px;border-radius:10px;background:#ffe3e0;color:#c62828}.badge.w{background:#fff1d6;color:#a35a00}
+.sec{height:14px;background:var(--g)}
+.logout{display:block;width:calc(100% - 32px);margin:14px 16px;padding:15px;border:0;border-radius:14px;background:var(--red);color:#fff;font-weight:700;font-size:17px;font-family:inherit}
+.srch{padding:12px 14px;background:#fff;position:sticky;top:0}
+input,select{width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;background:#fff;color:var(--tx);font-size:16px;font-family:inherit;margin:4px 0 12px}input:disabled,select:disabled{background:#f3f3f3;color:#555}
+label{font-size:13px;color:var(--mu)}
+.btn{width:100%;padding:14px;border:0;border-radius:12px;background:var(--dk);color:#fff;font-weight:700;font-size:16px;font-family:inherit;margin-top:6px}.btn.g{background:#fff;color:var(--mu);border:1px solid #ccc}.btn.r{background:#fff;color:var(--red);border:1px solid var(--red)}
+.fab{position:fixed;right:max(18px,calc(50% - 262px));bottom:calc(86px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;border:0;background:var(--dk);color:#fff;font-size:34px;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.pad{padding:16px}.empty{text-align:center;color:var(--mu);padding:44px 20px}
+#sh{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:9}
+#sh>div{width:100%;max-width:560px;margin:auto;background:#fff;border-radius:18px 18px 0 0;padding:18px 16px 28px;max-height:92vh;overflow:auto}#sh h3{margin:0 0 12px}
+#t{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#333;color:#fff;padding:10px 16px;border-radius:20px;display:none;z-index:12;font-size:14px;max-width:90%}
+.lg{min-height:100vh;background:var(--or);padding:60px 22px;text-align:center}.lg .c{background:#fff;border-radius:16px;padding:22px 18px;margin-top:26px;text-align:left}
+.lg h1{color:#fff;margin:0;font-size:30px}.lg p{color:#fff;margin:4px 0 0}.err{color:#c62828;font-size:14px;margin-top:10px;text-align:center}
+</style></head><body>
+<div class="app" id="app"></div><div id="sh"><div id="shc"></div></div><div id="t"></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today=()=>new Date().toLocaleDateString('en-CA');
+const fd=s=>s?s.split('-').reverse().join('/'):'';
+const F=p=>'<svg viewBox="0 0 24 24" fill="currentColor">'+p+'</svg>';
+const S=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
+const IC={
+ check:F('<circle cx="7.5" cy="7" r="5"/><path d="M5.2 7.2l1.7 1.7 3-3.3" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="14.5" y="3.5" width="8" height="2.2" rx="1.1"/><rect x="14.5" y="8.3" width="8" height="2.2" rx="1.1"/><rect x="1.5" y="14" width="21" height="2.4" rx="1.2"/><rect x="1.5" y="19" width="21" height="2.4" rx="1.2"/>'),
+ building:F('<rect x="3" y="2" width="11" height="20" rx="1"/><rect x="15" y="9" width="6.5" height="13" rx="1"/><g fill="#fff"><rect x="5.5" y="5" width="2.2" height="2.2"/><rect x="9.5" y="5" width="2.2" height="2.2"/><rect x="5.5" y="9.5" width="2.2" height="2.2"/><rect x="9.5" y="9.5" width="2.2" height="2.2"/><rect x="5.5" y="14" width="2.2" height="2.2"/><rect x="9.5" y="14" width="2.2" height="2.2"/><rect x="16.8" y="12" width="2.2" height="2.2"/><rect x="16.8" y="16.5" width="2.2" height="2.2"/></g>'),
+ hammer:F('<path d="M3.2 19.8l8.6-8.6 2.4 2.4-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4z"/><path d="M11 5.5l3.2-2.7a2 2 0 0 1 2.7.1l4.3 4.3-2 2-2.3-.8-1.6 1.6z"/>'),
+ star:S('<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9" stroke-width="3.4"/>'),
+ wrench:F('<path d="M21.4 6.6a5.6 5.6 0 0 1-7.2 5.3L5.9 20.2a2.1 2.1 0 0 1-3-3l8.3-8.3A5.6 5.6 0 0 1 17 2.4l-3.3 3.3.4 2.4 2.4.4z"/>'),
+ brief:F('<rect x="2" y="7" width="20" height="14" rx="2.5"/><path d="M8 7V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V7" fill="none" stroke="currentColor" stroke-width="2"/><rect x="2" y="12" width="20" height="1.6" fill="#fff"/>'),
+ badge:F('<path d="M12 1.5l3.6 2.4 4.3.4.4 4.3 2.4 3.6-2.4 3.6-.4 4.3-4.3.4L12 22.5l-3.6-2.4-4.3-.4-.4-4.3-2.4-3.6 2.4-3.6.4-4.3 4.3-.4z"/><path d="M7.5 12.2l3 3 6-6.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
+ file:F('<path d="M6 2h8l6 6v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/><rect x="8" y="13" width="9" height="2" rx="1" fill="#fff"/><rect x="8" y="17" width="9" height="2" rx="1" fill="#fff"/>')};
+const NV={home:S('<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>'),master:S('<rect x="4" y="3" width="16" height="9" rx="2"/><path d="M4 16h2M9 16h11M4 20h2M9 20h11"/>'),forms:S('<path d="M8 3h8l4 4v13H8z"/><path d="M5 7v14h11"/>'),profile:S('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/>')};
+const TABS=[['home','Home'],['master','Master List'],['forms','Form List'],['profile','Profile']];
+const TILES={
+ home:[['e1r1','Inspection E1R1','check'],['handover','Handover','building'],['rect','Rectification','hammer'],['special','Special Project','star'],['servicing','Servicing EMA','wrench']],
+ master:[['tc','Town Councils','brief'],['bld','Buildings','building'],['lic','Licenses','badge']],
+ forms:[['ptw','PTW','file'],['ptws','PTW Servicing','file'],['soto','SOTO','file']]};
+const TTL={home:'InspectKit',master:'Master List',forms:'Form List',profile:'Profile'};
+const FT={tc:['text'],bld:['text','area','ref:tc','ref:lic'],lic:['text','ref:tc','date','date']};
+const NAME={tc:'Town Councils',bld:'Buildings',lic:'Licenses'};
+let D=null,U=null,tab='home',sub=null,q='';
+try{U=JSON.parse(localStorage.getItem('ik_u')||'null')}catch(e){}
+function toast(m){const t=$('t');t.textContent=m;t.style.display='block';clearTimeout(toast.x);toast.x=setTimeout(()=>t.style.display='none',3200)}
+function call(a,x){return new Promise(res=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>res({error:(e&&e.message)||'Connection problem'}))
+ .rpc(JSON.stringify(Object.assign({a:a,name:U&&U.name,pin:U&&U.pin},x||{}))))}
+async function req(a,x){const r=await call(a,x);if(r.auth===false){logout(r.error);return null}if(r.state)D=r.state;return r}
+function logout(msg){U=null;D=null;try{localStorage.removeItem('ik_u')}catch(e){}login(typeof msg=='string'?msg:'')}
+function login(msg){$('app').innerHTML=`<div class="lg"><h1>InspectKit</h1><p>Sign in with your name and PIN</p><div class="c"><label>Name</label><input id="ln" autocapitalize="words" value="${esc(U&&U.name||'')}"><label>PIN</label><input id="lp" type="password" inputmode="numeric"><button class="btn" data-a="signin">Sign in</button><div class="err" id="le">${esc(msg||'')}</div></div></div>`}
+function head(title,back){return `<div class="hd ${back?'s':''}">${back?'<button class="bk" data-a="back">‹</button>':''}<h1>${esc(title)}</h1></div>`}
+function tiles(k){return '<div class="grid">'+TILES[k].map(t=>`<button class="tile" data-a="tile" data-id="${t[0]}" data-k="${k}">${IC[t[2]]}<span>${t[1]}</span></button>`).join('')+'</div>'}
+function nav(){return '<div class="nav">'+TABS.map(t=>`<button data-a="tab" data-id="${t[0]}" class="${tab==t[0]&&!sub?'on':''}">${NV[t[0]]}<span>${t[1]}</span></button>`).join('')+'</div>'}
+function licBadge(v){const e=v[3];if(!e)return'';const d=(new Date(e)-new Date(today()))/864e5;return d<0?'<span class="badge">Expired</span>':d<=60?'<span class="badge w">Expiring</span>':''}
+function render(){
+ if(!D)return login('');
+ let h='';
+ if(sub&&sub.k=='tbl'){const t=sub.t,rows=D.data[t].filter(r=>!q||r.v.join(' ').toLowerCase().includes(q.toLowerCase())).sort((a,b)=>a.v[0]>b.v[0]?1:-1);
+  h=head(NAME[t],1)+`<div class="srch"><input id="q" placeholder="Search" value="${esc(q)}" style="margin:0"></div>`+(rows.length?rows.map(r=>`<button class="row" data-a="open" data-id="${esc(r.id)}"><span><b>${esc(r.v[0])}</b>${r.v.length>1?`<small>${esc(r.v.slice(1).filter(Boolean).map((x,i)=>t=='lic'&&i>0?fd(x):x).join(' · '))}</small>`:''}</span>${t=='lic'?licBadge(r.v):''}<span class="chev">›</span></button>`).join(''):'<div class="empty">Nothing here yet.'+(D.admin?' Tap + to add.':'')+'</div>')+(D.admin?'<button class="fab" data-a="add">+</button>':'')}
+ else if(sub&&sub.k=='e1')h=E1.view();
+ else if(sub&&sub.k=='soon')h=head(sub.title,1)+'<div class="empty"><b>Coming soon</b><br>This form is not built yet. It will be added in the next step.</div>';
+ else if(sub&&sub.k=='pin')h=head('Update Profile',1)+`<div class="pad"><label>Name</label><input value="${esc(D.me)}" disabled><label>Current PIN</label><input id="p0" type="password" inputmode="numeric"><label>New PIN (4 to 8 digits)</label><input id="p1" type="password" inputmode="numeric"><label>Confirm new PIN</label><input id="p2" type="password" inputmode="numeric"><button class="btn" data-a="savepin">Save PIN</button></div>`;
+ else if(tab=='profile')h=`<div style="height:20px"></div><button class="row" data-a="upd"><span>Update Profile</span><span class="chev">›</span></button><div class="row" style="cursor:default"><span>Signed in as</span><span style="color:var(--mu)">${esc(D.me)} (${D.admin?'Admin':'User'})</span></div><div class="row"><span>Software Version</span><span style="color:var(--mu)">${esc(D.ver)}</span></div><div class="sec"></div><button class="logout" data-a="logout">Logout</button>`;
+ else h=head(TTL[tab])+tiles(tab);
+ $('app').innerHTML=h+nav();
+}
+function fieldHtml(t,r){const types=FT[t],cols=D.cols[t],v=r?r.v:[];
+ return cols.map((c,i)=>{const ty=types[i],val=v[i]||'',ro=D.admin?'':'disabled';let el;
+  if(ty.indexOf('ref:')==0){const rk=ty.slice(4),opts=D.data[rk].map(x=>x.v[0]);if(val&&opts.indexOf(val)<0)opts.push(val);
+   el=`<select id="f${i}" ${ro}><option value=""></option>${opts.map(o=>`<option ${o==val?'selected':''}>${esc(o)}</option>`).join('')}</select>`}
+  else if(ty=='area')el=`<input id="f${i}" value="${esc(val)}" ${ro}>`;
+  else el=`<input id="f${i}" type="${ty=='date'?'date':'text'}" value="${esc(val)}" ${ro}>`;
+  return `<label>${esc(c)}</label>${el}`}).join('')}
+function openSheet(id){const t=sub.t,r=id?D.data[t].find(x=>x.id==id):null;
+ $('shc').innerHTML=`<h3>${r?(D.admin?'Edit':'Details'):'Add'} · ${esc(NAME[t])}</h3>${fieldHtml(t,r)}${D.admin?`<button class="btn" data-a="save" data-id="${esc(id||'')}">Save</button>`:''}${r&&D.admin?`<button class="btn r" data-a="del" data-id="${esc(id)}">Delete</button>`:''}<button class="btn g" data-a="close">${D.admin?'Cancel':'Close'}</button>`;
+ $('sh').style.display='flex'}
+const closeSheet=()=>$('sh').style.display='none';
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(e.target.id=='sh')return closeSheet();if(!b)return;const a=b.dataset.a,id=b.dataset.id;
+ if(a=='signin'){const n=$('ln').value.trim(),p=$('lp').value.trim();if(!n||!p){$('le').textContent='Enter your name and PIN.';return}
+  U={name:n,pin:p};b.disabled=true;$('le').textContent='';const r=await req('state');b.disabled=false;
+  if(r&&r.state){U.name=D.me;try{localStorage.setItem('ik_u',JSON.stringify(U))}catch(x){}tab='home';sub=null;render()}else if(r)$('le').textContent=r.error||'Could not sign in.'}
+ else if(a=='tab'){tab=id;sub=null;q='';render()}
+ else if(a=='tile'){const k=b.dataset.k;
+  if(k=='master'){sub={k:'tbl',t:id};q=''}
+  else if(id=='e1r1'){sub={k:'e1'};E1.open();return}
+  else sub={k:'soon',title:(TILES[k].find(x=>x[0]==id)||[])[1]};
+  render()}
+ else if(a=='back'){sub=null;q='';render()}
+ else if(a=='upd'){sub={k:'pin'};render()}
+ else if(a=='logout')logout('');
+ else if(a=='open')openSheet(id);
+ else if(a=='add')openSheet('');
+ else if(a=='close')closeSheet();
+ else if(a=='save'){const t=sub.t,v=D.cols[t].map((c,i)=>$('f'+i).value);if(!v[0].trim())return toast('Please fill in the first field');
+  b.disabled=true;const r=await req('save',{t:t,id:id,v:v});b.disabled=false;if(r&&r.error)toast(r.error);else if(r){closeSheet();toast('Saved');render()}}
+ else if(a=='del'){if(!confirm('Delete this entry?'))return;const r=await req('del',{t:sub.t,id:id});if(r&&r.error)toast(r.error);else if(r){closeSheet();toast('Deleted');render()}}
+ else if(a=='savepin'){const o=$('p0').value,n=$('p1').value,c=$('p2').value;if(n!==c)return toast('New PINs do not match');
+  b.disabled=true;const r=await req('pin',{old:o,nw:n});b.disabled=false;if(r&&r.error)toast(r.error);else if(r){U.pin=n;try{localStorage.setItem('ik_u',JSON.stringify(U))}catch(x){}toast('PIN updated');sub=null;render()}}});
+document.addEventListener('input',e=>{if(e.target.id=='q'){q=e.target.value;const p=e.target.selectionStart;render();const i=$('q');i.focus();i.setSelectionRange(p,p)}});
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='lp'){const b=document.querySelector('[data-a=signin]');if(b)b.click()}});
+(async()=>{if(!U)return login('');$('app').innerHTML='<div class="empty">Loading…</div>';const r=await req('state');if(r&&r.state)render();else if(r)login(r.error||'')})();
+</script><?!= include('presets'); ?>
+<?!= include('e1r1'); ?>
+</body></html>
